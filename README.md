@@ -68,4 +68,4 @@ To add a new AI model:
 - `GENERAL_API_KEY`, `GPT_API_KEY`, `GROK_API_KEY`, `CUSTOM_API_KEY` - API keys for different models
 - `GENERAL_API_URL`, `GPT_API_URL`, `CUSTOM_API_URL` - API endpoints for different models
 - `DEFAULT_MODEL` - Default model to use
-- `MODEL_*` parameters - Default parameter values
+- `MODEL_*` parameters - Default parameter values# ai_dev_project-
