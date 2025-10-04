@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI API Application</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --background-color: #f8fafc;
+            --card-background: #ffffff;
+            --text-color: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 8px;
+        }
+        
+        .dark-theme {
+            --primary-color: #818cf8;
+            --primary-hover: #6366f1;
+            --background-color: #0f172a;
+            --card-background: #1e293b;
+            --text-color: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --success-color: #34d399;
+            --error-color: #f87171;
+            --warning-color: #fbbf24;
+            --info-color: #60a5fa;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        h1 {
+            color: var(--text-color);
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        
+        .theme-toggle {
+            background: var(--card-background);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 8px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: var(--text-color);
+        }
+        
+        .theme-toggle:hover {
+            background: var(--border-color);
+        }
+        
+        .card {
+            background: var(--card-background);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+        
+        input[type="text"], 
+        input[type="number"], 
+        textarea, 
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            font-size: 16px;
+            background: var(--card-background);
+            color: var(--text-color);
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus, 
+        input[type="number"]:focus, 
+        textarea:focus, 
+        select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+            font-family: inherit;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+        
+        button:disabled {
+            background-color: var(--text-secondary);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .btn-secondary {
+            background-color: #6b7280;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+        }
+        
+        .btn-success:hover {
+            background-color: #059669;
+        }
+        
+        .btn-error {
+            background-color: var(--error-color);
+        }
+        
+        .btn-error:hover {
+            background-color: #dc2626;
+        }
+        
+        .result {
+            margin-top: 30px;
+            padding: 24px;
+            border-radius: var(--radius);
+            background-color: rgba(79, 70, 229, 0.05);
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .result h3 {
+            margin-bottom: 12px;
+            color: var(--text-color);
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(79, 70, 229, 0.1);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid var(--error-color);
+            color: var(--error-color);
+            padding: 20px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+        }
+        
+        .success {
+            background-color: rgba(16, 185, 129, 0.1);
+            border-left: 4px solid var(--success-color);
+            color: var(--success-color);
+            padding: 20px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            background-color: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .tab:hover:not(.active) {
+            color: var(--text-color);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .connection-status {
+            padding: 12px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .connected {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+        
+        .disconnected {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--error-color);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        
+        .chat-container {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: var(--card-background);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        .message {
+            max-width: 85%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.6;
+            position: relative;
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message-header {
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        
+        .user-message {
+            background: linear-gradient(135deg, var(--primary-color), #6366f1);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.1);
+        }
+        
+        .ai-message {
+            background-color: var(--border-color);
+            color: var(--text-color);
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .thinking-indicator {
+            display: inline-block;
+            padding: 10px 15px;
+            background-color: var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 18px;
+            align-self: flex-start;
+            font-style: italic;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+        
+        .response-content {
+            line-height: 1.7;
+            white-space: pre-wrap;
+        }
+        
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            align-items: flex-end;
+        }
+        
+        .input-area textarea {
+            flex: 1;
+            resize: none;
+            min-height: 60px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .input-area button {
+            height: fit-content;
+            padding: 12px 16px;
+        }
+        
+        .tool-container {
+            position: relative;
+        }
+        
+        .tool-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: var(--primary-color);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        
+        .tool-toggle:hover {
+            background: var(--primary-hover);
+        }
+        
+        .tool-popup {
+            position: absolute;
+            bottom: 50px;
+            left: 0;
+            background: var(--card-background);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 10px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 100;
+            box-shadow: var(--shadow);
+            min-width: 150px;
+        }
+        
+        .tool-popup.visible {
+            display: flex;
+        }
+        
+        .tool-btn {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--card-background);
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+        }
+        
+        .tool-btn:hover {
+            background: var(--border-color);
+        }
+        
+        .connection-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .connection-controls button {
+            padding: 10px 14px;
+            margin: 0;
+            width: 100px;
+            font-size: 14px;
+        }
+        
+        #connectBtn {
+            background-color: var(--success-color);
+        }
+        
+        #connectBtn:hover:not(:disabled) {
+            background-color: #04966c;
+        }
+        
+        #disconnectBtn {
+            background-color: var(--error-color);
+        }
+        
+        #disconnectBtn:hover:not(:disabled) {
+            background-color: #dc2626;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 15px;
+            background-color: var(--border-color);
+            color: var(--text-secondary);
+            border-radius: 18px;
+            align-self: flex-start;
+            font-size: 14px;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: 0s; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+        
+        .model-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .model-btn {
+            flex: 1;
+            min-width: 120px;
+            text-align: center;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            cursor: pointer;
+            background-color: var(--card-background);
+            color: var(--text-color);
+            font-weight: 500;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .model-btn.active {
+            border-color: var(--primary-color);
+            background-color: rgba(79, 70, 229, 0.1);
+            color: var(--primary-color);
+        }
+        
+        .model-btn:hover:not(.active) {
+            border-color: var(--primary-color);
+        }
+        
+        .api-config {
+            background-color: rgba(79, 70, 229, 0.05);
+            padding: 20px;
+            border-radius: var(--radius);
+            margin-bottom: 20px;
+        }
+        
+        .param-input {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 12px;
+        }
+        
+        .param-input label {
+            width: 180px;
+            margin-bottom: 0;
+            font-weight: 500;
+        }
+        
+        .param-input input, .param-input select {
+            flex: 1;
+        }
+        
+        .response-content {
+            white-space: pre-wrap;
+            line-height: 1.7;
+        }
+        
+        .input-output-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .input-output-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .model-selector {
+                flex-direction: column;
+            }
+            
+            .model-btn {
+                min-width: auto;
+            }
+            
+            .param-input {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .param-input label {
+                width: 100%;
+            }
+            
+            .tabs {
+                flex-wrap: wrap;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI API Application</h1>
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <span id="theme-icon">🌙</span>
+                <span id="theme-text">Dark Mode</span>
+            </button>
+        </header>
+        
+        <div class="card">
+            <div id="connectionStatus" class="connection-status disconnected">
+                WebSocket: Disconnected
+            </div>
+            
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('rest')">REST API</div>
+                <div class="tab" onclick="switchTab('websocket')">WebSocket</div>
+                <div class="tab" onclick="switchTab('config')">Configuration</div>
+            </div>
+            
+            <!-- Model Selection -->
+            <div class="model-selector">
+                <div class="model-btn active" data-model="default" onclick="selectModel('default')">Default</div>
+                <div class="model-btn" data-model="general" onclick="selectModel('general')">General</div>
+                <div class="model-btn" data-model="gpt" onclick="selectModel('gpt')">GPT</div>
+                <div class="model-btn" data-model="grok" onclick="selectModel('grok')">Grok</div>
+                <div class="model-btn" data-model="custom" onclick="selectModel('custom')">Custom</div>
+            </div>
+
+        <!-- REST API Tab -->
+        <div id="restTab" class="tab-content active">
+            <form id="restForm">
+                <div class="form-group">
+                    <label for="restPrompt">Input Prompt:</label>
+                    <textarea id="restPrompt" placeholder="Enter your prompt here..."></textarea>
+                </div>
+                
+                <div class="api-config">
+                    <h3>Model Parameters:</h3>
+                    <div class="param-input">
+                        <label>Temperature:</label>
+                        <input type="number" id="temperature" value="0.7" min="0" max="1" step="0.1">
+                    </div>
+                    <div class="param-input">
+                        <label>Max Tokens:</label>
+                        <input type="number" id="maxTokens" value="150" min="1" max="4000">
+                    </div>
+                    <div class="param-input">
+                        <label>Top P:</label>
+                        <input type="number" id="topP" value="0.9" min="0" max="1" step="0.1">
+                    </div>
+                </div>
+                
+                <button type="submit" id="restSubmitBtn">Send Request (REST)</button>
+            </form>
+            
+            <div id="restResult"></div>
+        </div>
+        
+        <!-- WebSocket Tab -->
+        <div id="websocketTab" class="tab-content">
+            <div class="chat-container" id="chatContainer">
+                <!-- Messages will appear here -->
+                <div class="message ai-message">
+                    <div class="message-header">AI Assistant</div>
+                    <div class="response-content">Hello! I'm your AI assistant. Connect to start chatting.</div>
+                </div>
+            </div>
+            
+            <div class="input-area">
+                <div class="tool-container">
+                    <button class="tool-toggle" id="toolToggle" title="Show tools">➕</button>
+                    <div class="tool-popup" id="toolPopup">
+                        <button class="tool-btn" data-tool="image" title="Attach image"><span>🖼️</span> Image</button>
+                        <button class="tool-btn" data-tool="canvas" title="Use canvas"><span>🎨</span> Canvas</button>
+                        <button class="tool-btn" data-tool="file" title="Upload file"><span>📁</span> File</button>
+                        <button class="tool-btn" data-tool="camera" title="Use camera"><span>📷</span> Camera</button>
+                    </div>
+                </div>
+                
+                <form id="websocketForm" style="flex: 1; display: flex; gap: 10px;">
+                    <textarea id="wsPrompt" placeholder="Message AI..."></textarea>
+                    <button type="submit" id="wsSubmitBtn" disabled>Send</button>
+                </form>
+                
+                <div class="connection-controls">
+                    <button type="button" class="btn-secondary" id="connectBtn" onclick="connectWebSocket()">Connect</button>
+                    <button type="button" class="btn-error" id="disconnectBtn" onclick="disconnectWebSocket()" disabled>Disconnect</button>
+                </div>
+            </div>
+            
+            <div id="wsResult"></div>
+        </div>
+        
+        <!-- Configuration Tab -->
+        <div id="configTab" class="tab-content">
+            <h2>API Configuration</h2>
+            
+            <div class="form-group">
+                <label for="apiEndpoint">API Endpoint:</label>
+                <input type="text" id="apiEndpoint" value="/api/test" placeholder="Enter API endpoint">
+            </div>
+            
+            <div class="form-group">
+                <label for="modelType">Model Type:</label>
+                <select id="modelType">
+                    <option value="default">Default</option>
+                    <option value="general">General</option>
+                    <option value="gpt">GPT</option>
+                    <option value="grok">Grok</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="apiKey">API Key (if required):</label>
+                <input type="password" id="apiKey" placeholder="Enter your API key">
+            </div>
+            
+            <button onclick="saveConfig()">Save Configuration</button>
+            
+            <div class="api-config" style="margin-top: 20px;">
+                <h3>Current Configuration:</h3>
+                <p><strong>Selected Model:</strong> <span id="currentModel">default</span></p>
+                <p><strong>API Endpoint:</strong> <span id="currentEndpoint">/api/test</span></p>
+                <p><strong>Connection Status:</strong> <span id="currentStatus">Disconnected</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let socket = null;
+        let isConnected = false;
+        let selectedModel = 'default';
+        
+        // DOM Elements
+        const connectionStatus = document.getElementById('connectionStatus');
+        const chatContainer = document.getElementById('chatContainer');
+        const wsSubmitBtn = document.getElementById('wsSubmitBtn');
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        
+        // Tab switching
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            
+            // Activate selected tab
+            event.target.classList.add('active');
+        }
+        
+        // Model selection
+        function selectModel(modelName) {
+            // Remove active class from all model buttons
+            document.querySelectorAll('.model-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to selected button
+            event.target.classList.add('active');
+            
+            // Update selected model
+            selectedModel = modelName;
+            
+            // Update configuration display
+            document.getElementById('currentModel').textContent = modelName;
+            document.getElementById('modelType').value = modelName;
+        }
+        
+        // REST API form submission
+        document.getElementById('restForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const prompt = document.getElementById('restPrompt').value;
+            const resultDiv = document.getElementById('restResult');
+            const submitBtn = document.getElementById('restSubmitBtn');
+            
+            if (!prompt.trim()) {
+                resultDiv.innerHTML = '<div class="error">Please enter a prompt.</div>';
+                return;
+            }
+            
+            // Get parameters
+            const temperature = document.getElementById('temperature').value;
+            const maxTokens = document.getElementById('maxTokens').value;
+            const topP = document.getElementById('topP').value;
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processing...';
+            resultDiv.innerHTML = '<div class="loading">Processing your request...</div>';
+            
+            try {
+                const response = await fetch('/api/test', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        model_type: selectedModel,
+                        parameters: {
+                            temperature: parseFloat(temperature),
+                            max_tokens: parseInt(maxTokens),
+                            top_p: parseFloat(topP)
+                        }
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <h3>Response:</h3>
+                            <p><strong>Model:</strong> ${data.model_type}</p>
+                            <p><strong>Input:</strong> ${data.input_prompt}</p>
+                            <p><strong>Output:</strong> ${data.result}</p>
+                            <p><small>Timestamp: ${data.timestamp}</small></p>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="error">
+                            <strong>Error:</strong> ${data.error}
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Network Error:</strong> ${error.message}
+                    </div>
+                `;
+            } finally {
+                // Reset button state
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Send Request (REST)';
+            }
+        });
+        
+        // WebSocket functions
+        function connectWebSocket() {
+            if (socket) {
+                socket.disconnect();
+            }
+            
+            // Update UI
+            connectionStatus.textContent = 'WebSocket: Connecting...';
+            connectionStatus.className = 'connection-status';
+            document.getElementById('currentStatus').textContent = 'Connecting...';
+            
+            // Connect to WebSocket
+            socket = io();
+            
+            socket.on('connect', function() {
+                isConnected = true;
+                connectionStatus.textContent = `WebSocket: Connected (${socket.id})`;
+                connectionStatus.className = 'connection-status connected';
+                wsSubmitBtn.disabled = false;
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                document.getElementById('currentStatus').textContent = 'Connected';
+                
+                // Add connection message to chat
+                addToChat('ai-message', 'Connected to AI server successfully!', false);
+            });
+            
+            socket.on('disconnect', function() {
+                isConnected = false;
+                connectionStatus.textContent = 'WebSocket: Disconnected';
+                connectionStatus.className = 'connection-status disconnected';
+                wsSubmitBtn.disabled = true;
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                document.getElementById('currentStatus').textContent = 'Disconnected';
+                
+                // Add disconnection message to chat
+                addToChat('ai-message', 'Disconnected from AI server.', false);
+            });
+            
+            socket.on('response', function(data) {
+                hideTypingIndicator();
+                if (data.success) {
+                    addToChat('ai-message', `${data.result}`, false);
+                } else {
+                    addToChat('ai-message', `Error: ${data.error}`, false);
+                }
+            });
+            
+            socket.on('error', function(data) {
+                hideTypingIndicator();
+                addToChat('ai-message', `Error: ${data.error || 'Unknown error'}`, false);
+            });
+        }
+        
+        function disconnectWebSocket() {
+            if (socket) {
+                socket.disconnect();
+            }
+        }
+        
+        function addToChat(className, message, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            
+            if (isUser) {
+                messageDiv.innerHTML = `
+                    <div class="message-header">You</div>
+                    <div class="response-content">${message}</div>
+                `;
+            } else {
+                // Check if message contains model info
+                if (message.includes('Model:')) {
+                    // Split model and content
+                    const parts = message.split('<br>');
+                    const modelInfo = parts[0] ? parts[0].replace('Model: ', '') : '';
+                    const content = parts[1] || message;
+                    
+                    messageDiv.innerHTML = `
+                        <div class="message-header">${modelInfo || 'AI Assistant'}</div>
+                        <div class="response-content">${content}</div>
+                    `;
+                } else {
+                    messageDiv.innerHTML = `
+                        <div class="message-header">AI Assistant</div>
+                        <div class="response-content">${message}</div>
+                    `;
+                }
+            }
+            
+            chatContainer.appendChild(messageDiv);
+            
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Function to show typing indicator
+        function showTypingIndicator() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.id = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <span>AI is thinking</span>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            `;
+            chatContainer.appendChild(typingDiv);
+            
+            // Scroll to bottom
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Function to hide typing indicator
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+        
+        // WebSocket form submission
+        document.getElementById('websocketForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            if (!isConnected) {
+                alert('Please connect to WebSocket first.');
+                return;
+            }
+            
+            const prompt = document.getElementById('wsPrompt').value.trim();
+            
+            if (!prompt) {
+                alert('Please enter a message.');
+                return;
+            }
+            
+            // Add user message to chat
+            addToChat('user-message', prompt, true);
+            
+            // Show typing indicator
+            showTypingIndicator();
+            
+            // Send to server
+            socket.emit('test_request', {
+                prompt: prompt,
+                model_type: selectedModel,
+                parameters: {
+                    temperature: parseFloat(document.getElementById('temperature').value),
+                    max_tokens: parseInt(document.getElementById('maxTokens').value),
+                    top_p: parseFloat(document.getElementById('topP').value)
+                }
+            });
+            
+            // Clear input
+            document.getElementById('wsPrompt').value = '';
+        });
+        
+        // Configuration functions
+        function saveConfig() {
+            const endpoint = document.getElementById('apiEndpoint').value;
+            const modelType = document.getElementById('modelType').value;
+            const apiKey = document.getElementById('apiKey').value;
+            
+            // Save to localStorage
+            localStorage.setItem('apiEndpoint', endpoint);
+            localStorage.setItem('modelType', modelType);
+            if (apiKey) {
+                localStorage.setItem('apiKey', apiKey);
+            }
+            
+            // Update display
+            document.getElementById('currentEndpoint').textContent = endpoint;
+            document.getElementById('currentModel').textContent = modelType;
+            
+            alert('Configuration saved!');
+        }
+        
+        // Load saved configuration on page load
+        window.onload = function() {
+            const savedEndpoint = localStorage.getItem('apiEndpoint');
+            const savedModel = localStorage.getItem('modelType');
+            const savedApiKey = localStorage.getItem('apiKey');
+            
+            if (savedEndpoint) {
+                document.getElementById('apiEndpoint').value = savedEndpoint;
+                document.getElementById('currentEndpoint').textContent = savedEndpoint;
+            }
+            
+            if (savedModel) {
+                document.getElementById('modelType').value = savedModel;
+                document.getElementById('currentModel').textContent = savedModel;
+                
+                // Also select the corresponding model button
+                document.querySelectorAll('.model-btn').forEach(btn => {
+                    if (btn.getAttribute('data-model') === savedModel) {
+                        btn.classList.add('active');
+                        selectedModel = savedModel;
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+            }
+            
+            if (savedApiKey) {
+                document.getElementById('apiKey').value = savedApiKey;
+            }
+            
+            // Load theme preference
+            loadThemePreference();
+            
+            // Add event listeners to tool buttons
+            document.querySelectorAll('.tool-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const toolType = this.getAttribute('data-tool');
+                    
+                    if (toolType === 'image') {
+                        // Handle image tool
+                        handleImageTool();
+                    } else if (toolType === 'canvas') {
+                        // Handle canvas tool
+                        handleCanvasTool();
+                    } else if (toolType === 'file') {
+                        // Handle file tool
+                        handleFileTool();
+                    } else if (toolType === 'camera') {
+                        // Handle camera tool
+                        handleCameraTool();
+                    }
+                });
+            });
+            
+            // Tool popup toggle
+            const toolToggle = document.getElementById('toolToggle');
+            const toolPopup = document.getElementById('toolPopup');
+            
+            toolToggle.addEventListener('click', function(e) {
+                e.stopPropagation();
+                toolPopup.classList.toggle('visible');
+            });
+            
+            // Close popup when clicking elsewhere
+            document.addEventListener('click', function(e) {
+                if (!toolToggle.contains(e.target) && !toolPopup.contains(e.target)) {
+                    toolPopup.classList.remove('visible');
+                }
+            });
+        };
+        
+        // Tool handling functions
+        function handleImageTool() {
+            alert('Image tool selected. In a real implementation, this would open an image upload interface.');
+        }
+        
+        function handleCanvasTool() {
+            alert('Canvas tool selected. In a real implementation, this would open a drawing canvas.');
+        }
+        
+        function handleFileTool() {
+            // Create a hidden file input
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = '.pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.webp'; // Accept common file types
+            
+            fileInput.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                // Get the current prompt from the chat input
+                const currentPrompt = document.getElementById('wsPrompt').value.trim();
+                
+                // Show uploading message
+                addToChat('ai-message', `Uploading file: ${file.name}`, false);
+                showTypingIndicator();
+                
+                // Create FormData for file upload
+                const formData = new FormData();
+                formData.append('file', file);
+                if (currentPrompt) {
+                    formData.append('prompt', currentPrompt);  // Include the current prompt
+                }
+                
+                // Upload the file to backend and send to AI in one request
+                fetch('/api/grok/test', {
+                    method: 'POST',
+                    body: formData  // This will use the route that handles file uploads
+                })
+                .then(response => response.json())
+                .then(data => {
+                    hideTypingIndicator();
+                    
+                    if (data.success) {
+                        // Show AI response
+                        addToChat('ai-message', `${data.result}`, false);
+                    } else {
+                        addToChat('ai-message', `AI Error: ${data.error}`, false);
+                    }
+                })
+                .catch(error => {
+                    hideTypingIndicator();
+                    addToChat('ai-message', `Upload/AI error: ${error.message}`, false);
+                });
+            };
+            
+            // Trigger file selection
+            fileInput.click();
+        }
+        
+        function handleCameraTool() {
+            alert('Camera tool selected. In a real implementation, this would access the device camera.');
+        }
+        
+        // Theme toggle functionality
+        function toggleTheme() {
+            const body = document.body;
+            const isDark = body.classList.contains('dark-theme');
+            
+            if (isDark) {
+                body.classList.remove('dark-theme');
+                localStorage.setItem('theme', 'light');
+                document.getElementById('theme-icon').textContent = '🌙';
+                document.getElementById('theme-text').textContent = 'Dark Mode';
+            } else {
+                body.classList.add('dark-theme');
+                localStorage.setItem('theme', 'dark');
+                document.getElementById('theme-icon').textContent = '☀️';
+                document.getElementById('theme-text').textContent = 'Light Mode';
+            }
+        }
+        
+        function loadThemePreference() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            
+            if (savedTheme === 'dark') {
+                body.classList.add('dark-theme');
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light Mode';
+            } else {
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark Mode';
+            }
+        }
+    </script>
+</body>
+</html>
